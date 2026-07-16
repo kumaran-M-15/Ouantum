@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUANTUM — Structural Health Digital Twin NDT Platform</title>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Local Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="AI Computer Vision and Rebound Hammer Multi-Modal Sensor Fusion Digital Twin Dashboard for Structural NDT.">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-mark">Q</div>
+      <div class="logo-text">
+        <h1>OUANTUM</h1>
+        <p>Digital Twin NDT Platform</p>
+      </div>
+    </div>
+    
+    <div class="header-status">
+      <div class="status-indicator">
+        <div class="status-dot pulsing" id="connection-dot"></div>
+        <span id="connection-status">Twin Active</span>
+      </div>
+      <button class="btn btn-primary" id="open-settings-btn">
+        <i class="fa-solid fa-sliders"></i> Calibration Setup
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Layout Grid -->
+  <div class="dashboard-grid">
+    
+    <!-- Left Column: 3D Visualization Viewport -->
+    <div class="card viewport-card">
+      <div class="viewport-header">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-cubes card-title-icon"></i>
+          <span style="font-weight: 600;">3D Bridge Girder Asset Mesh</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary);">
+          Click zones to inspect or simulate readings
+        </div>
+      </div>
+      <div class="viewport-container" id="viewport-container">
+        <!-- 3D Canvas -->
+        <canvas id="canvas3d"></canvas>
+        
+        <!-- Viewport Badges -->
+        <div class="viewport-overlay">
+          <div class="overlay-badge">
+            <i class="fa-solid fa-cube"></i>
+            <span>Selected Element:</span>
+            <span class="value" id="selected-zone-badge">Zone 1 (Girder Segment)</span>
+          </div>
+          <div class="overlay-badge">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Current SHI:</span>
+            <span class="value" id="selected-shi-badge">85.4%</span>
+          </div>
+        </div>
+
+        <!-- Legend Overlay -->
+        <div class="overlay-legend">
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-healthy);"></div>
+            <span>Healthy (SHI &ge; 80)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-warning);"></div>
+            <span>Caution (50 &le; SHI &lt; 80)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-danger);"></div>
+            <span>Action Required (SHI &lt; 50)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Inspector and Sensor Simulation Controls -->
+    <div class="card inspector-card">
+      <div class="tabs">
+        <div class="tab active" data-tab="inspector"><i class="fa-solid fa-circle-info"></i> Zone Inspector</div>
+        <div class="tab" data-tab="simulator"><i class="fa-solid fa-vial"></i> Sensor Simulator</div>
+        <div class="tab" data-tab="scenario"><i class="fa-solid fa-circle-play"></i> R&D Testbed</div>
+      </div>
+
+      <!-- Tab 1: Zone Inspector -->
+      <div class="tab-content active" id="tab-inspector">
+        <div class="inspector-zone-header">
+          <span class="inspector-zone-title" id="inspect-zone-name">Zone 1 — Middle Girder Segment</span>
+          <span class="inspector-zone-tag healthy" id="inspect-zone-status">Healthy</span>
+        </div>
+
+        <!-- State Vector Variables (Formula 7) -->
+        <div class="state-grid">
+          <div class="state-item">
+            <div class="state-label">Compressive Strength (f_ck)</div>
+            <div class="state-value" id="inspect-fck">35.00 <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">MPa</span></div>
+          </div>
+          <div class="state-item">
+            <div class="state-label">Crack Severity (CSI)</div>
+            <div class="state-value" id="inspect-csi">0.000 <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">index</span></div>
+          </div>
+          <div class="state-item">
+            <div class="state-label">Degradation Rate (ċ)</div>
+            <div class="state-value" id="inspect-cdot">0.0000 <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">/cycle</span></div>
+          </div>
+          <div class="state-item">
+            <div class="state-label">Structural Health Index</div>
+            <div class="state-value" id="inspect-shi" style="color: var(--color-healthy);">85.4%</div>
+          </div>
+        </div>
+
+        <!-- Covariance Matrix P (Uncertainty) -->
+        <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-secondary);">
+          Error Covariance Matrix (P) — Uncertainty Estimates
+        </div>
+        <div class="covariance-display">
+          <div class="matrix-row">
+            <span class="matrix-val highlight" id="p-00">25.00</span>
+            <span class="matrix-val" id="p-01">0.00</span>
+            <span class="matrix-val" id="p-02">0.00</span>
+          </div>
+          <div class="matrix-row">
+            <span class="matrix-val" id="p-10">0.00</span>
+            <span class="matrix-val highlight" id="p-11">0.04</span>
+            <span class="matrix-val" id="p-12">0.00</span>
+          </div>
+          <div class="matrix-row">
+            <span class="matrix-val" id="p-20">0.00</span>
+            <span class="matrix-val" id="p-21">0.00</span>
+            <span class="matrix-val highlight" id="p-22">0.0001</span>
+          </div>
+        </div>
+        
+        <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">
+          <i class="fa-solid fa-lightbulb"></i> The diagonal elements represent variance in our state estimates (compressive strength, defect severity, degradation velocity). As new measurements are fused, the variance drops, representing higher twin certainty.
+        </div>
+      </div>
+
+      <!-- Tab 2: Sensor Simulator -->
+      <div class="tab-content" id="tab-simulator">
+        <div class="sim-form-group">
+          <label>Target Zone
+            <span class="unit">Select girder element</span>
+          </label>
+          <select class="sim-input" id="sim-target-zone">
+            <option value="0">Zone 1</option>
+            <option value="1">Zone 2</option>
+            <option value="2">Zone 3</option>
+            <option value="3">Zone 4</option>
+            <option value="4">Zone 5</option>
+            <option value="5">Zone 6</option>
+            <option value="6">Zone 7</option>
+            <option value="7">Zone 8</option>
+            <option value="8">Zone 9</option>
+            <option value="9">Zone 10</option>
+          </select>
+        </div>
+
+        <!-- Rebound Hammer Input Forms -->
+        <div style="border: 1px solid rgba(99, 102, 241, 0.2); padding: 0.75rem; border-radius: 8px; margin-bottom: 0.85rem; background: rgba(99, 102, 241, 0.03);">
+          <div style="font-size: 0.8rem; font-weight: 700; color: #818cf8; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i class="fa-solid fa-hammer"></i> Rebound Hammer Stream (RH)
+          </div>
+          <div class="sim-form-group">
+            <label>Measured Rebound Number (R_m)
+              <span class="unit">Dimensionless</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" id="sim-rm" min="10" max="60" value="35">
+              <span class="slider-value" id="sim-rm-val">35</span>
+            </div>
+          </div>
+          <div class="sim-form-group">
+            <label>Hammer Orientation (θ)
+              <span class="unit">Degrees relative to horizontal</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" id="sim-theta" min="-90" max="90" value="0" step="45">
+              <span class="slider-value" id="sim-theta-val">0°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Computer Vision Input Forms -->
+        <div style="border: 1px solid rgba(6, 182, 212, 0.2); padding: 0.75rem; border-radius: 8px; margin-bottom: 0.85rem; background: rgba(6, 182, 212, 0.03);">
+          <div style="font-size: 0.8rem; font-weight: 700; color: #22d3ee; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i class="fa-solid fa-camera"></i> AI Computer Vision Stream (CV)
+          </div>
+          <div class="sim-form-group">
+            <label>Detected Crack Length (L)
+              <span class="unit">Millimeters</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" id="sim-length" min="0" max="800" value="0" step="10">
+              <span class="slider-value" id="sim-length-val">0</span>
+            </div>
+          </div>
+          <div class="sim-form-group">
+            <label>Detected Crack Width (W)
+              <span class="unit">Millimeters</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" id="sim-width" min="0.0" max="2.0" value="0.0" step="0.1">
+              <span class="slider-value" id="sim-width-val">0.0</span>
+            </div>
+          </div>
+          <div class="sim-form-group">
+            <label>Model Confidence (D_conf)
+              <span class="unit">0.0 - 1.0 probability</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" id="sim-conf" min="0.1" max="1.0" value="0.9" step="0.05">
+              <span class="slider-value" id="sim-conf-val">0.90</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Triggers -->
+        <div class="sim-buttons">
+          <button class="btn btn-secondary" id="trigger-rh-btn">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i> Fuse RH Stream
+          </button>
+          <button class="btn btn-secondary" id="trigger-cv-btn" style="background: linear-gradient(135deg, var(--secondary), #0e7490);">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i> Fuse CV Stream
+          </button>
+        </div>
+        <button class="btn btn-primary" id="trigger-joint-btn" style="width: 100%; margin-top: 0.75rem;">
+          <i class="fa-solid fa-bolt"></i> Fuse Joint NDT Ingestion
+        </button>
+      </div>
+
+      <!-- Tab 3: R&D Testbed Scenarios -->
+      <div class="tab-content" id="tab-scenario">
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.45;">
+          Choose a scenario to simulate structural aging and inspection cycles. This validates the Kalman Filter convergence speed, state forecasting, and Twin Fidelity Metric under different field situations.
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="font-weight: bold; font-size: 0.85rem; color: var(--text-primary);">Scenario A: Gradual Aging (No Defects)</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Simulates 10 cycles of concrete carbonation, introducing slow structural decay in strength without surface cracks. Demonstrates time updates.</div>
+            <button class="btn btn-primary" id="run-scenario-a-btn" style="align-self: flex-start; font-size: 0.75rem; padding: 0.35rem 0.75rem;">Run Scenario A</button>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="font-weight: bold; font-size: 0.85rem; color: var(--text-primary);">Scenario B: Rapid Defect Development</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Simulates structural overload in Zone 3 and 7. Severe cracks develop. CV flags defects. Compressive strength falls. Checks fusion convergence.</div>
+            <button class="btn btn-primary" id="run-scenario-b-btn" style="align-self: flex-start; font-size: 0.75rem; padding: 0.35rem 0.75rem;">Run Scenario B</button>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="font-weight: bold; font-size: 0.85rem; color: var(--text-primary);">Scenario C: Asynchronous Multi-Modal Feed</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Simulates cyclic inspections where CV runs on even intervals, and RH runs on odd intervals. Validates asynchronous correction math.</div>
+            <button class="btn btn-primary" id="run-scenario-c-btn" style="align-self: flex-start; font-size: 0.75rem; padding: 0.35rem 0.75rem;">Run Scenario C</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Dashboard Row: Charts, Telemetry, and Repair List -->
+  <div class="bottom-grid">
+    
+    <!-- Analytics Chart -->
+    <div class="card chart-card">
+      <div class="card-title">
+        <div>
+          <i class="fa-solid fa-chart-line card-title-icon"></i>
+          <span>Structural Health Trends</span>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn" id="chart-toggle-shi" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; border-color: var(--primary);">SHI</button>
+          <button class="btn" id="chart-toggle-fck" style="padding: 0.2rem 0.5rem; font-size: 0.7rem;">Strength</button>
+          <button class="btn" id="chart-toggle-csi" style="padding: 0.2rem 0.5rem; font-size: 0.7rem;">CSI</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="historyChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Stream -->
+    <div class="card telemetry-card">
+      <div class="card-title">
+        <div>
+          <i class="fa-solid fa-terminal card-title-icon"></i>
+          <span>Kalman Telemetry Ingestion Log</span>
+        </div>
+        <button class="btn" id="clear-log-btn" style="padding: 0.2rem 0.5rem; font-size: 0.7rem;">
+          <i class="fa-solid fa-trash-can"></i> Clear
+        </button>
+      </div>
+      <div class="telemetry-log" id="telemetry-log">
+        <!-- Log entries populated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- Prioritized Repair List -->
+    <div class="card priority-card">
+      <div class="card-title">
+        <div>
+          <i class="fa-solid fa-list-check card-title-icon"></i>
+          <span>Asset-wide Maintenance Priorities</span>
+        </div>
+      </div>
+      <div class="priority-list-container" id="priority-list">
+        <!-- Ranked lists populated by JavaScript -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Global Metrics Panel (Under bottom row for space management) -->
+  <div style="max-width: 1800px; width: 100%; padding: 0 1.25rem 1.25rem 1.25rem; margin: 0 auto;">
+    <div class="card">
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-label">Asset-Wide SHI</div>
+          <div class="metric-value healthy" id="global-shi">100.0%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Average Concrete Strength</div>
+          <div class="metric-value neutral" id="global-fck">35.0 MPa</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Twin Fidelity Metric (TFM)</div>
+          <div class="metric-value neutral" id="global-tfm">0.00</div>
+        </div>
+      </div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; width: 100%;">
+        Twin Fidelity Metric (TFM) benchmarks the Kalman-estimated strength against a validation subset of cores. Target TFM &ge; 0.60 for pilot validation.
+      </div>
+    </div>
+  </div>
+
+  <!-- Calibration Setup Drawer -->
+  <div class="settings-overlay-bg" id="settings-overlay-bg"></div>
+  <div class="settings-drawer" id="settings-drawer">
+    <div class="settings-header">
+      <h2 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-sliders"></i> System Calibration Setup</h2>
+      <button class="btn" id="close-settings-btn" style="border: none; padding: 0.25rem; font-size: 1.1rem;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    
+    <div class="settings-body">
+      
+      <div class="settings-section-title">Rebound Hammer Curve (Formula 2 & 3)</div>
+      
+      <div class="sim-form-group">
+        <label>Constant a
+          <span class="unit">Regression coefficient</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-a" value="0.0012" step="0.0001">
+      </div>
+      
+      <div class="sim-form-group">
+        <label>Constant b
+          <span class="unit">Power exponent</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-b" value="2.3" step="0.1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Coeff of Variation (k)
+          <span class="unit">Measurement noise scale</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-k" value="0.15" step="0.01">
+      </div>
+
+      <div class="settings-section-title">CSI Calibration (Formula 4)</div>
+      
+      <div class="sim-form-group">
+        <label>Weight w1 (Length)
+          <span class="unit">Sum of weights = 1.0</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-w1" value="0.3" step="0.05" min="0" max="1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Weight w2 (Width)
+          <span class="unit">Sum of weights = 1.0</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-w2" value="0.5" step="0.05" min="0" max="1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Weight w3 (CV Confidence)
+          <span class="unit">Sum of weights = 1.0</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-w3" value="0.2" step="0.05" min="0" max="1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Reference Length (L_ref)
+          <span class="unit">Millimeters</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-lref" value="500" step="50">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Reference Width (W_ref)
+          <span class="unit">Millimeters</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-wref" value="0.3" step="0.05">
+      </div>
+
+      <div class="settings-section-title">Composite Health Index (Formula 10)</div>
+      
+      <div class="sim-form-group">
+        <label>Strength weight (&alpha;)
+          <span class="unit">Concrete capacity</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-alpha" value="0.5" step="0.05" min="0" max="1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Defect weight (&beta;)
+          <span class="unit">Surface cracks</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-beta" value="0.3" step="0.05" min="0" max="1">
+      </div>
+
+      <div class="sim-form-group">
+        <label>Corrosion weight (&gamma;)
+          <span class="unit">Rust/discoloration</span>
+        </label>
+        <input type="number" class="sim-input" id="cal-gamma" value="0.2" step="0.05" min="0" max="1">
+      </div>
+
+      <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+        <button class="btn btn-primary" id="apply-calibration-btn" style="justify-content: center; width: 100%;">
+          <i class="fa-solid fa-check"></i> Apply Calibration
+        </button>
+        <button class="btn" id="reset-calibration-btn" style="justify-content: center; width: 100%;">
+          <i class="fa-solid fa-rotate-left"></i> Reset Defaults
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast-notification">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toast-text">Twin updated successfully</span>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div>OUANTUM R&D — Structural Health Monitoring & NDT Division</div>
+    <div>Digital Twins Track | v1.0.0-Prototype</div>
+  </footer>
+
+  <!-- Include CDN Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Local JS Files -->
+  <script src="kalman.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
